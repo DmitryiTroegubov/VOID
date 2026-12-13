@@ -1,0 +1,25 @@
+name: VOID macOS
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [macos-15, macos-15-intel]
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and test on macOS
+        run: |
+          sh macos.sh --build-only
+          mkdir -p "$RUNNER_TEMP/void-test"
+          ./target/release/void index "$RUNNER_TEMP/void-test"
+          ./target/release/void inspect "$RUNNER_TEMP/void-test"
+          tar -czf "VOID-$(uname -m).tar.gz" -C target/release void
+      - uses: actions/upload-artifact@v4
+        with:
+          name: VOID-${{ matrix.runner }}
+          path: VOID-*.tar.gz
+          if-no-files-found: error
